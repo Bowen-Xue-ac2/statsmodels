@@ -174,6 +174,16 @@ def proportion_confint(
     Method "binom_test" directly inverts the binomial test in scipy.stats,
     which has discrete steps.
 
+    .. versionchanged:: 0.16.0
+
+        For ``method="binom_test"`` and ``alternative="two-sided"``, an
+        endpoint that the fallback search had placed past a jump in the
+        p-value, where the binomial test rejects, is now the inside of that
+        jump. ``proportion_confint(1, 1000, method="binom_test")`` had an
+        upper bound near 0.00587, where the p-value is about 0.036; that
+        bound is now near 0.00575, where the p-value is above ``alpha``.
+        The reflected endpoint for ``nobs - count`` changes in the same way.
+
     TODO: binom_test intervals raise an exception in small samples if one
        interval bound is close to zero or one.
 
@@ -269,12 +279,20 @@ def proportion_confint(
                 upper_bnd = _bound_proportion_confint(func, _q, lower=False)
                 val, _z = optimize.brentq(func, _q, upper_bnd, full_output=True)
                 if func(val) > 0:
+                    # brentq stopped inside the acceptance region. The
+                    # bisection looks for a negative func. When the p-value
+                    # jumps, the negative value closest to zero can be the
+                    # bracket endpoint, which the test rejects. Keep the
+                    # brentq point: it is inside the region, at the jump.
                     power = 10
+                    brent_val = val
                     new_ub = val + (upper_bnd - val) / 2**power
                     while func(new_ub) > 0 and power >= 0:
                         power -= 1
                         new_ub = val - (upper_bnd - val) / 2**power
                     val, _ = _bisection_search_conservative(func, _q, new_ub)
+                    if val == new_ub and func(val) < 0:
+                        val = brent_val
                 ci_upp.flat[index] = val
             if reverse:
                 temp = ci_upp.flat[index]

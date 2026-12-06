@@ -1755,6 +1755,21 @@ def test_proportion_confint_binom_test(count, nobs, alpha, alternative, expected
     assert_allclose(np.array([ci_low, ci_upp]), np.array(expected), rtol=rtol)
 
 
+def test_binom_test_confint_upper_in_acceptance_region():
+    # gh-11492: the two-sided interval inverts binomtest, so the upper
+    # endpoint has to lie in {p : pvalue(p) >= alpha}. At (1, 1000) the
+    # p-value jumps across alpha and the old endpoint was past that jump.
+    count, nobs, alpha = 1, 1000, 0.05
+    _ci_low, ci_upp = proportion_confint(
+        count, nobs, alpha=alpha, method="binom_test"
+    )
+    pvalue = stats.binomtest(count, nobs, p=ci_upp).pvalue
+    assert pvalue >= alpha
+    # the endpoint is the jump, not a point still inside the region
+    pvalue_above = stats.binomtest(count, nobs, p=ci_upp + 1e-8).pvalue
+    assert pvalue_above < alpha
+
+
 def test_binom_test_alternative_deprecated_alias():
     # undocumented short forms still work but warn, and are equivalent to
     # spelling out the documented alternative
