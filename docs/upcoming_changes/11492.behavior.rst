@@ -1,0 +1,8 @@
+- The two-sided ``binom_test`` interval of ``proportion_confint`` could end
+  past a jump in the binomial p-value, where the test rejects, instead of on
+  the inside of that jump. For ``count=1``, ``nobs=1000`` and ``alpha=0.05``
+  the upper bound was about 0.00587, where the exact two-sided p-value is
+  about 0.036, and is now near 0.00575, where the p-value is above ``alpha``.
+  The reflected endpoint for ``nobs - count`` changes in the same way.
+  :issue:`11492` (the ``:pr:`` role is added after an upstream pull request
+  is opened)
